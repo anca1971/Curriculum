@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vânătoarea de E-uri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: joc de clasă, vesel dar precis — elevi de clasa a IX-a, lecție despre aditivi
+   IDEA: raftul de magazin cercetat cu lupa: eticheta adevărată, ingredientele se „prind” cu degetul
+   PICTURE: ambalaje desenate (parizer, salam, băutură) și o lupă mare pe ecranul de start
+   COLOUR and TYPE: roșu de mezelărie dominant, muștar ca accent, alb de etichetă; Baloo 2 + Nunito
+   LAYOUT: bară de joc sus (scor, etape), o singură scenă pe ecran, coloană unică sub 600px */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff7ef,#1c1210);--ink:light-dark(#2a1a14,#f7ece6);--soft:light-dark(#7a5c50,#c9b1a6);
+--card:light-dark(#ffffff,#2a1c18);--line:light-dark(#ecd9cc,#4a3530);
+--red:#c4122f;--red2:light-dark(#9e0e26,#e2344f);--mus:#ffc22e;--ok:light-dark(#18794e,#4cc38a);--okbg:light-dark(#dff5ea,#173a2a);
+--no:light-dark(#b42318,#ff7a6b);--nobg:light-dark(#fde7e4,#4a1d18);--chip:light-dark(#f6ece5,#3a2a25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mus);outline-offset:2px}
+.bar{position:sticky;top:0;z-index:5;background:var(--red);color:#fff;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px max(4vw,14px)}
+.bar h1{font-size:24px;flex:1}
+.steps{display:flex;gap:6px}
+.steps i{font-style:normal}
+.steps span{font-size:13px;font-weight:800;padding:4px 10px;border-radius:99px;background:#ffffff26}
+.steps span.on{background:var(--mus);color:#2a1a14}
+.score{font-weight:800;background:#fff;color:var(--red);padding:4px 14px;border-radius:99px;white-space:nowrap}
+main{max-width:1000px;margin:auto;padding:clamp(18px,3vw,36px) max(4vw,14px) 60px}
+.scene{display:none}.scene.on{display:block;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.lead{font-size:17px;color:var(--soft);max-width:65ch}
+.big{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center}
+.hero svg{width:100%;height:auto;display:block}
+.start h2{font-size:clamp(34px,5vw,52px);color:var(--red2)}
+.rules{padding-left:20px;margin:14px 0}
+.rules li{margin:4px 0}
+.go{background:var(--red);color:#fff;font-weight:800;padding:12px 26px;font-size:18px;box-shadow:0 4px 0 var(--red2)}
+.go:active{transform:translateY(2px);box-shadow:0 2px 0 var(--red2)}
+.go[disabled]{opacity:.45;cursor:default}
+.ghost{background:var(--chip);color:var(--ink);font-weight:700;padding:10px 18px}
+input{font:inherit;font-size:16px;padding:10px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:100%;max-width:320px;min-height:44px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tabs button{background:var(--chip);color:var(--ink);font-weight:800;padding:8px 14px}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+.tabs button.done::after{content:" ✓";color:var(--ok)}
+.prod{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:24px;align-items:start}
+.pic{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:12px}
+.pic svg{width:100%;height:auto;display:block}
+.label{background:#fff;color:#2a1a14;border-radius:16px;padding:18px;border:2px dashed #d9c3b4;box-shadow:0 6px 18px #0000001a}
+.label h3{font-size:24px;margin-bottom:6px}
+.label .ing{line-height:2.3}
+.label .cat{font-style:italic;color:#8a6d60;font-size:15px}
+.c{display:inline;background:#f6ece5;border:2px solid transparent;color:#2a1a14;border-radius:10px;padding:4px 9px;margin:0 1px;font-weight:700;font-size:16px;min-height:auto;line-height:1.3}
+.c:hover{border-color:var(--mus)}
+.c.hit{background:#dff5ea;border-color:#18794e;color:#0f5132}
+.c.miss{background:#eee;color:#8b7b74;text-decoration:line-through;border-color:transparent}
+.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.meter{display:flex;align-items:center;gap:10px;margin:12px 0;font-weight:800}
+.meter div{flex:1;height:12px;background:var(--chip);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+.msg{min-height:58px;margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--chip)}
+.msg.ok{background:var(--okbg);color:var(--ok)}.msg.no{background:var(--nobg);color:var(--no)}
+.msg b{color:inherit}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.cards{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+.card{background:var(--card);color:var(--ink);border:2px solid var(--line);padding:8px 12px;font-weight:800;text-align:left;line-height:1.2}
+.card small{display:block;font-weight:600;color:var(--soft);font-size:13px}
+.card.sel{border-color:var(--red);box-shadow:0 0 0 3px #c4122f33}
+.card.gone{display:none}
+.bins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.bin{background:var(--card);border:2px dashed var(--line);border-radius:16px;padding:10px;min-height:110px;text-align:left;color:var(--ink)}
+.bin h3{font-size:18px;color:var(--red2)}
+.bin .in{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.bin .in span{font-size:13px;font-weight:800;background:var(--okbg);color:var(--ok);border-radius:8px;padding:2px 7px}
+.bin.ready{border-style:solid;border-color:var(--mus)}
+.q{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px;margin-top:14px}
+.q h3{font-size:22px;margin-bottom:12px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opts button{background:var(--chip);color:var(--ink);font-weight:700;padding:10px 14px;text-align:left}
+.opts button.ok{background:var(--okbg);color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}
+.opts button.no{background:var(--nobg);color:var(--no)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.pair .label{font-size:15px}
+.final{text-align:center}
+.final h2{font-size:clamp(36px,6vw,56px);color:var(--red2)}
+.stars{font-size:54px;color:var(--mus);letter-spacing:6px;margin:6px 0}
+.learn{max-width:640px;margin:18px auto;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px 22px}
+.foot{font-size:13px;color:var(--soft);margin-top:28px}
+@media(max-width:760px){.bins{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.big,.prod,.pair{grid-template-columns:minmax(0,1fr)}.opts{grid-template-columns:minmax(0,1fr)}.bar h1{font-size:20px}.steps span{font-size:14px;padding:3px 10px}.steps i{display:none}.bar{gap:8px}.bar h1{flex-basis:100%}.score{margin-left:auto}.prod .pic{max-width:260px;margin:auto}}
+@media(prefers-reduced-motion:reduce){.scene.on,.shake{animation:none}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>Vânătoarea de E-uri</h1>
+  <div class="steps" id="steps"><span>1<i> Vânătoarea</i></span><span>2<i> Sortarea</i></span><span>3<i> Misiunile</i></span><span>4<i> Eticheta curată</i></span></div>
+  <div class="score" id="score">0 puncte</div>
+</header>
+<main>
+
+<section class="scene on start" id="s0">
+  <div class="big">
+    <div>
+      <h2>Aditivii se ascund pe etichete. Găsiți-i!</h2>
+      <p class="lead">Sunteți echipa de control a magazinului. Pe raft sunt trei produse. Citiți lista de ingrediente și apăsați pe fiecare <b>aditiv alimentar</b> pe care îl găsiți.</p>
+      <ul class="rules">
+        <li>Un aditiv poate fi scris cu <b>cod E</b> (E 621) sau doar cu <b>denumirea</b> (nitrit de sodiu).</li>
+        <li>1 punct pentru un cod E, 2 puncte pentru un aditiv scris doar cu denumirea.</li>
+        <li>Atenție la capcane: sarea, zahărul, condimentele și aromele <b>nu</b> sunt aditivi.</li>
+      </ul>
+      <label for="team"><b>Numele echipei</b></label><br>
+      <input id="team" placeholder="de exemplu, Lupii roșii" maxlength="30">
+      <div class="row"><button class="go" id="startBtn">Începe vânătoarea</button></div>
+    </div>
+    <div class="hero" aria-hidden="true"><svg viewBox="0 0 420 340" id="heroSvg"></svg></div>
+  </div>
+</section>
+
+<section class="scene" id="s1">
+  <h2>Runda 1 · Vânătoarea</h2>
+  <p class="lead">Apăsați pe ingredientele care sunt aditivi. Indiciu: pe etichetă, înaintea aditivului apare adesea grupa lui, scrisă cu italic.</p>
+  <div class="tabs" id="ptabs"></div>
+  <div class="prod">
+    <div class="pic" id="ppic"></div>
+    <div>
+      <div class="label"><h3 id="pname"></h3><div class="ing" id="ping"></div></div>
+      <div class="meter"><span id="pcount"></span><div><i id="pbar"></i></div></div>
+      <div class="row" id="noneRow" hidden><button class="ghost" id="noneBtn">Pe această etichetă nu este declarat niciun aditiv</button></div>
+      <div class="msg" id="hmsg" aria-live="polite">Alegeți un ingredient de pe etichetă.</div>
+      <div class="row"><button class="go" id="toSort" disabled>Mai departe la sortare</button><span class="lead" id="huntLeft"></span></div>
+    </div>
+  </div>
+</section>
+
+<section class="scene" id="s2">
+  <h2>Runda 2 · Sortarea</h2>
+  <p class="lead">Apăsați pe un aditiv, apoi pe grupa din care face parte.</p>
+  <div class="cards" id="cards"></div>
+  <div class="bins" id="bins"></div>
+  <div class="msg" id="smsg" aria-live="polite">Alegeți întâi un aditiv.</div>
+  <div class="row"><button class="go" id="toMis" disabled>Mai departe la misiuni</button></div>
+</section>
+
+<section class="scene" id="s3">
+  <h2>Runda 3 · Misiunile</h2>
+  <p class="lead">Fabrica are probleme. Alegeți aditivul potrivit pentru fiecare situație.</p>
+  <div id="mis"></div>
+  <div class="row"><button class="go" id="toClean" disabled>Mai departe la eticheta curată</button></div>
+</section>
+
+<section class="scene" id="s4">
+  <h2>Runda 4 · Eticheta curată</h2>
+  <p class="lead">Comparați cele două etichete. Salamul „fără E-uri” nu are nimic care să-l protejeze și să-i păstreze culoarea?</p>
+  <div class="pair">
+    <div class="label"><h3>Parizer</h3><span id="lp"></span></div>
+    <div class="label"><h3>Salam crud-uscat „fără E-uri”</h3><span id="ls"></span></div>
+  </div>
+  <div id="cl"></div>
+  <div class="row"><button class="go" id="toEnd" disabled>Vezi rezultatul</button></div>
+</section>
+
+<section class="scene final" id="s5">
+  <h2 id="fTitle"></h2>
+  <div class="stars" id="fStars"></div>
+  <p class="lead" style="margin:auto" id="fText"></p>
+  <div class="learn">
+    <h3>Ce am învățat</h3>
+    <ul>
+      <li>Codul E arată că aditivul a fost evaluat și autorizat în Uniunea Europeană.</li>
+      <li>Pe etichetă, aditivul se scrie cu grupa lui, urmată de denumire sau de codul E.</li>
+      <li>Sarea, zahărul, amidonul nativ, condimentele și aromele nu sunt aditivi cu cod E.</li>
+      <li>„Fără E-uri” nu înseamnă „fără substanțe cu rol tehnologic”: ingrediente naturale pot avea același rol.</li>
+      <li>Aditivii se folosesc responsabil, în doza optimă: nici mai mult, nici mai puțin decât este necesar.</li>
+    </ul>
+  </div>
+  <div class="row" style="justify-content:center"><button class="go" id="again">Joacă din nou</button></div>
+  <p class="foot">Material didactic. Produsele și etichetele sunt fictive. Modulul I – URÎ TG 1, aditivi alimentari.</p>
+</section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---- desene ---- */
+const G={
+parizer:`<svg viewBox="0 0 260 200"><ellipse cx="130" cy="178" rx="110" ry="12" fill="#00000022"/>
+<rect x="28" y="70" width="170" height="86" rx="43" fill="#c4122f"/><rect x="28" y="70" width="170" height="30" rx="15" fill="#e2344f" opacity=".7"/>
+<rect x="14" y="98" width="20" height="30" rx="5" fill="#d9b44a"/><rect x="192" y="98" width="20" height="30" rx="5" fill="#d9b44a"/>
+<rect x="70" y="92" width="86" height="42" rx="8" fill="#fff"/><text x="113" y="119" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="18" fill="#c4122f">PARIZER</text>
+<ellipse cx="214" cy="140" rx="38" ry="38" fill="#c4122f"/><ellipse cx="214" cy="140" rx="33" ry="33" fill="#f4a6a6"/>
+<g fill="#fff3ef"><circle cx="203" cy="128" r="3"/><circle cx="222" cy="150" r="2.5"/><circle cx="226" cy="128" r="2"/><circle cx="205" cy="154" r="2"/><circle cx="214" cy="140" r="2"/></g></svg>`,
+salam:`<svg viewBox="0 0 260 200"><ellipse cx="130" cy="180" rx="110" ry="11" fill="#00000022"/>
+<path d="M30 120 Q30 74 80 70 L170 66 Q214 66 216 112 Q214 158 170 158 L80 160 Q30 160 30 120Z" fill="#6b2f22"/>
+<path d="M50 84 Q120 72 196 80" stroke="#8b4a3a" stroke-width="6" fill="none" stroke-linecap="round"/>
+<g stroke="#f1e3d3" stroke-width="2" opacity=".55"><path d="M60 92 L56 150M90 88 L86 156M120 86 L118 156M150 84 L148 154M180 86 L180 150"/></g>
+<path d="M214 104 q14 -10 20 -2" stroke="#d9b44a" stroke-width="5" fill="none"/>
+<ellipse cx="200" cy="146" rx="34" ry="34" fill="#5a241a"/><ellipse cx="200" cy="146" rx="30" ry="30" fill="#a3342f"/>
+<g fill="#f6e7d8"><circle cx="190" cy="136" r="4"/><circle cx="208" cy="132" r="3"/><circle cx="196" cy="156" r="3.5"/><circle cx="212" cy="152" r="2.5"/><circle cx="202" cy="146" r="2"/><circle cx="185" cy="150" r="2"/></g>
+<rect x="74" y="98" width="88" height="30" rx="6" fill="#f6e7d8"/><text x="118" y="119" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="16" fill="#6b2f22">FĂRĂ E-URI</text></svg>`,
+suc:`<svg viewBox="0 0 260 200"><ellipse cx="130" cy="186" rx="60" ry="8" fill="#00000022"/>
+<rect x="116" y="8" width="28" height="14" rx="3" fill="#c4122f"/><path d="M118 22 h24 v18 q26 14 26 44 v92 q0 10 -10 10 h-56 q-10 0 -10 -10 v-92 q0 -30 26 -44z" fill="#e7f3fb" stroke="#9cc3da" stroke-width="2"/>
+<path d="M96 96 h68 v80 q0 8 -8 8 h-52 q-8 0 -8 -8z" fill="#b5651d"/><path d="M96 96 h68 v10 h-68z" fill="#d08a3c"/>
+<rect x="96" y="112" width="68" height="34" fill="#ffc22e"/><text x="130" y="135" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="15" fill="#2a1a14">FIZZ</text>
+<g fill="#fff" opacity=".8"><circle cx="110" cy="160" r="3"/><circle cx="148" cy="170" r="2.5"/><circle cx="126" cy="174" r="2"/><circle cx="152" cy="154" r="2"/></g></svg>`};
+$('heroSvg').innerHTML=`<ellipse cx="210" cy="318" rx="190" ry="14" fill="#00000018"/>
+<rect x="20" y="250" width="380" height="16" rx="6" fill="#c4122f"/><rect x="20" y="262" width="380" height="8" fill="#9e0e26"/>
+<g transform="translate(18,128) scale(.62)">${G.parizer.replace(/<\/?svg[^>]*>/g,'')}</g>
+<g transform="translate(150,128) scale(.62)">${G.salam.replace(/<\/?svg[^>]*>/g,'')}</g>
+<g transform="translate(250,64) scale(.98)">${G.suc.replace(/<\/?svg[^>]*>/g,'')}</g>
+<g transform="rotate(-18 150 110)"><circle cx="150" cy="110" r="66" fill="#ffffff55" stroke="#2a1a14" stroke-width="12"/><circle cx="150" cy="110" r="66" fill="none" stroke="#ffc22e" stroke-width="4"/>
+<rect x="141" y="176" width="18" height="70" rx="8" fill="#2a1a14"/><text x="150" y="124" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="44" fill="#c4122f">E?</text></g>`;
+
+/* ---- date ---- */
+const A={ // aditivi
+E451:{c:'E 451',n:'trifosfați',g:'stab',r:'rețin apa și leagă compoziția'},
+E452:{c:'E 452',n:'polifosfați',g:'stab',r:'rețin apa și leagă compoziția'},
+E301:{c:'E 301',n:'ascorbat de sodiu',g:'anti',r:'împiedică râncezirea și grăbește formarea culorii roz'},
+E250:{c:'E 250',n:'nitrit de sodiu',g:'cons',r:'dă culoarea roz și protejează împotriva bacteriei care produce botulismul'},
+E621:{c:'E 621',n:'glutamat monosodic',g:'ampl',r:'intensifică gustul'},
+E120:{c:'E 120',n:'carmin',g:'col',r:'colorant roșu, obținut din insecta coșenilă'},
+E290:{c:'E 290',n:'dioxid de carbon',g:'gaz',r:'gazul care formează bulele'},
+E330:{c:'E 330',n:'acid citric',g:'acid',r:'dă gustul acrișor'},
+E211:{c:'E 211',n:'benzoat de sodiu',g:'cons',r:'împiedică dezvoltarea mucegaiurilor și a drojdiilor'},
+E150d:{c:'E 150d',n:'caramel (cu sulfit de amoniu)',g:'col',r:'colorant brun'},
+E955:{c:'E 955',n:'sucraloză',g:'indulc',r:'îndulcitor de aproximativ 600 de ori mai dulce decât zahărul'}};
+const NO={ // capcane
+'carne de porc':'carnea este materia primă de bază, nu aditiv.','apă':'apa este un ingredient, nu aditiv.','slănină de porc':'slănina este materie primă, nu aditiv.',
+'amidon din cartofi':'amidonul nativ este ingredient. Doar amidonurile modificate au cod E.','proteină din soia':'proteina din soia este ingredient (și alergen), nu aditiv.',
+'sare':'sarea este materie primă de origine minerală, nu aditiv.','condimente':'condimentele sunt materii auxiliare, nu aditivi.','aromă de fum':'aromele nu au cod E; sunt reglementate separat de aditivi.',
+'dextroză':'dextroza este un zahăr, materie auxiliară (hrană pentru culturile starter).','extract de țelină':'nu este declarat ca aditiv… dar țineți-l minte: îl regăsim în runda 4!',
+'extract de acerola':'nu este declarat ca aditiv… dar țineți-l minte: îl regăsim în runda 4!','culturi starter':'culturile starter sunt bacterii utile, materie auxiliară, nu aditiv.',
+'zahăr':'zahărul este materie auxiliară, nu aditiv.','arome':'aromele nu au cod E; sunt reglementate separat de aditivi.'};
+// x = text simplu (grupa), [text, id] = aditiv, [text] = capcană
+const P=[
+{k:'parizer',t:'Parizer',ing:[['carne de porc'],'(55%),',['apă'],['slănină de porc'],['amidon din cartofi'],['proteină din soia'],['sare'],'stabilizatori:',['E 451','E451'],['E 452','E452'],'antioxidant:',['ascorbat de sodiu','E301'],'conservant:',['nitrit de sodiu','E250'],'amplificator de gust:',['E 621','E621'],['condimente'],['aromă de fum'],'colorant:',['carmin','E120']]},
+{k:'salam',t:'Salam crud-uscat „fără E-uri”',ing:[['carne de porc'],'(75%),',['slănină de porc'],['sare'],['dextroză'],['condimente'],['extract de țelină'],['extract de acerola'],['culturi starter']],none:true},
+{k:'suc',t:'Băutură răcoritoare carbogazoasă',ing:[['apă'],['zahăr'],['dioxid de carbon','E290'],'acidifiant:',['acid citric','E330'],'conservant:',['benzoat de sodiu','E211'],'colorant:',['E 150d','E150d'],'îndulcitor:',['sucraloză','E955'],['arome']]}];
+const BINS=[['col','Coloranți','dau sau refac culoarea'],['cons','Conservanți','prelungesc durata de păstrare'],['anti','Antioxidanți','împiedică oxidarea, râncezirea'],['acid','Acidifianți','dau gust acru, reglează aciditatea'],
+['stab','Stabilizatori','rețin apa, mențin structura'],['ampl','Amplificatori de gust','intensifică gustul'],['indulc','Îndulcitori','dau gust dulce fără zahăr'],['gaz','Gaze','bule, atmosferă protectoare']];
+const MIS=[
+{q:'Parizerul trebuie să aibă culoarea roz caracteristică și să fie protejat împotriva bacteriei care produce botulismul.',o:['E250','E120','E621','E330'],a:'E250'},
+{q:'Grăsimea din salam începe să se râncezească în timpul păstrării. Ce aditiv împiedică acest proces?',o:['E211','E301','E452','E955'],a:'E301'},
+{q:'Compoziția de parizer „lasă apă” și nu se leagă bine. Ce aditiv ajută?',o:['E621','E120','E451','E290'],a:'E451'},
+{q:'O băutură trebuie să fie dulce, dar fără zahăr adăugat.',o:['E330','E955','E150d','E250'],a:'E955'},
+{q:'O băutură răcoritoare nu trebuie să mucegăiască și să fermenteze după deschidere.',o:['E290','E955','E211','E621'],a:'E211'}];
+const CL=[
+{q:'Ce ingredient din salam aduce nitrați, pe care culturile starter îi transformă în nitriți (rolul lui E 250)?',o:['extract de țelină','extract de acerola','dextroză','sare'],a:0,w:'Țelina este bogată în nitrați. Culturile starter îi transformă în nitriți, care dau culoarea roz și protejează salamul.'},
+{q:'Ce ingredient aduce vitamina C, cu rol antioxidant (rolul lui E 301)?',o:['condimente','extract de țelină','extract de acerola','culturi starter'],a:2,w:'Acerola este un fruct foarte bogat în vitamina C, adică acid ascorbic.'},
+{q:'Ce înseamnă, de fapt, „fără E-uri”?',o:['Produsul nu conține nicio substanță cu rol tehnologic','Rolul aditivilor este îndeplinit de ingrediente din surse naturale','Produsul nu are termen de valabilitate','Produsul nu conține sare'],a:1,w:'„Fără E-uri” nu înseamnă „fără substanțe cu rol tehnologic”. Funcția este aceeași, doar sursa și modul de declarare diferă.'}];
+
+/* ---- stare ---- */
+let S;
+const reset=()=>{S={pts:0,cur:0,found:{},done:{},picked:null,sorted:{},sortTry:{},mis:{},cl:{}};P.forEach(p=>{S.found[p.k]=new Set()});};
+reset();
+const add=n=>{S.pts+=n;$('score').textContent=S.pts+' puncte'};
+const show=i=>{document.querySelectorAll('.scene').forEach((s,j)=>s.classList.toggle('on',j===i));
+  document.querySelectorAll('#steps span').forEach((s,j)=>s.classList.toggle('on',j===i-1));window.scrollTo({top:0,behavior:'smooth'})};
+const need=p=>p.ing.filter(x=>Array.isArray(x)&&x[1]).length;
+const allFound=()=>P.every(p=>S.done[p.k]);
+
+/* ---- runda 1 ---- */
+function drawProd(){
+  const p=P[S.cur];
+  $('ptabs').innerHTML=P.map((x,i)=>`<button data-i="${i}" class="${i===S.cur?'on':''} ${S.done[x.k]?'done':''}">${esc(x.t.split(' ')[0])}</button>`).join('');
+  $('ppic').innerHTML=G[p.k];$('pname').textContent=p.t;
+  $('ping').innerHTML='<b>Ingrediente:</b> '+p.ing.map((x,i)=>Array.isArray(x)?`<button class="c ${x[1]&&S.found[p.k].has(i)?'hit':''}" data-i="${i}">${esc(x[0])}</button>`:`<span class="cat">${esc(x)}</span>`).join(' ');
+  $('noneRow').hidden=!p.none||S.done[p.k];
+  meter();
+}
+function meter(){
+  const p=P[S.cur],n=need(p),f=S.found[p.k].size;
+  if(p.none){$('pcount').textContent=S.done[p.k]?'Rezolvat':'Câți aditivi?';$('pbar').style.width=S.done[p.k]?'100%':'0'}
+  else{$('pcount').textContent=`${f} din ${n} aditivi`;$('pbar').style.width=(f/n*100)+'%'}
+  const left=P.filter(x=>!S.done[x.k]).length;
+  $('toSort').disabled=!allFound();$('huntLeft').textContent=left?`Mai aveți ${left} ${left===1?'etichetă':'etichete'} de cercetat.`:'Toate etichetele au fost cercetate!';
+}
+function say(el,cls,html){const m=$(el);m.className='msg '+cls;m.innerHTML=html}
+$('ptabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.cur=+b.dataset.i;drawProd();say('hmsg','','Alegeți un ingredient de pe etichetă.')};
+$('ping').onclick=e=>{
+  const b=e.target.closest('.c');if(!b)return;const p=P[S.cur],i=+b.dataset.i,x=p.ing[i];
+  if(x[1]){
+    if(S.found[p.k].has(i))return;
+    const a=A[x[1]],name=!/^E /.test(x[0]),pts=name?2:1;S.found[p.k].add(i);add(pts);b.classList.add('hit');
+    say('hmsg','ok',`<b>${esc(a.c)} ${esc(a.n)}</b> — ${esc(a.r)}. +${pts} ${pts===1?'punct':'puncte'}${name?' (scris doar cu denumirea!)':''}`);
+    if(S.found[p.k].size===need(p)){S.done[p.k]=true;setTimeout(()=>{say('hmsg','ok',`<b>Ați găsit toți aditivii de pe această etichetă!</b> ${allFound()?'Mergeți la sortare.':'Treceți la eticheta următoare.'}`);drawProd()},900)}
+  }else{
+    b.classList.add('miss','shake');setTimeout(()=>b.classList.remove('shake'),400);
+    say('hmsg','no',`<b>${esc(x[0])}</b>: ${esc(NO[x[0]]||'nu este aditiv.')}`);
+  }
+  meter();
+};
+$('noneBtn').onclick=()=>{const p=P[S.cur];S.done[p.k]=true;add(2);drawProd();
+  say('hmsg','ok','<b>Corect, +2 puncte!</b> Pe eticheta salamului nu este declarat niciun aditiv. Dar oare nu are nimic care să-l protejeze? Aflăm în runda 4.')};
+
+/* ---- runda 2 ---- */
+const order=['E120','E250','E451','E955','E301','E330','E621','E211','E452','E290','E150d'];
+function drawSort(){
+  $('cards').innerHTML=order.map(k=>`<button class="card ${S.sorted[k]?'gone':''} ${S.picked===k?'sel':''}" data-k="${k}">${esc(A[k].c)}<small>${esc(A[k].n)}</small></button>`).join('');
+  $('bins').innerHTML=BINS.map(b=>`<button class="bin ${S.picked?'ready':''}" data-g="${b[0]}"><h3>${esc(b[1])}</h3><small>${esc(b[2])}</small><div class="in">${order.filter(k=>S.sorted[k]&&A[k].g===b[0]).map(k=>`<span>${esc(A[k].c)}</span>`).join('')}</div></button>`).join('');
+  $('toMis').disabled=Object.keys(S.sorted).length<order.length;
+}
+$('cards').onclick=e=>{const b=e.target.closest('.card');if(!b)return;S.picked=b.dataset.k;drawSort();say('smsg','',`Ați ales <b>${esc(A[S.picked].c)} ${esc(A[S.picked].n)}</b>. Acum apăsați pe grupa lui.`)};
+$('bins').onclick=e=>{const b=e.target.closest('.bin');if(!b)return;
+  if(!S.picked){say('smsg','no','Alegeți întâi un aditiv de mai sus.');return}
+  const k=S.picked,a=A[k];
+  if(a.g===b.dataset.g){S.sorted[k]=true;if(!S.sortTry[k])add(1);S.picked=null;drawSort();
+    say('smsg','ok',Object.keys(S.sorted).length===order.length?'<b>Toți aditivii sunt la locul lor!</b> Mergeți la misiuni.':`<b>Corect!</b> ${esc(a.c)} — ${esc(a.r)}.`)}
+  else{S.sortTry[k]=1;b.classList.add('shake');setTimeout(()=>b.classList.remove('shake'),400);
+    say('smsg','no',`Nu este grupa potrivită. Indiciu: ${esc(a.n)} ${esc(a.r)}.`)}
+};
+
+/* ---- runda 3 ---- */
+function drawMis(){
+  $('mis').innerHTML=MIS.map((m,i)=>`<div class="q"><h3>Misiunea ${i+1}</h3><p>${esc(m.q)}</p><div class="opts" data-m="${i}">${m.o.map(k=>{
+    const st=S.mis[i];const cls=st&&st.k===k?(k===m.a?'ok':'no'):(st&&st.ok&&k===m.a?'ok':'');
+    return `<button data-k="${k}" class="${cls}">${esc(A[k].c)} ${esc(A[k].n)}</button>`}).join('')}</div>
+    <div class="msg ${S.mis[i]?(S.mis[i].ok?'ok':'no'):''}">${S.mis[i]?(S.mis[i].ok?'<b>Corect!</b> '+esc(A[m.a].n)+' — '+esc(A[m.a].r)+'.':'Mai încercați. Gândiți-vă la rolul fiecărui aditiv.'):'Alegeți un răspuns.'}</div></div>`).join('');
+  $('toMis').disabled;$('toClean').disabled=MIS.some((m,i)=>!(S.mis[i]&&S.mis[i].ok));
+}
+$('mis').onclick=e=>{const b=e.target.closest('.opts button');if(!b)return;const i=+b.parentNode.dataset.m,m=MIS[i];
+  if(S.mis[i]&&S.mis[i].ok)return;const ok=b.dataset.k===m.a;if(ok&&!S.mis[i])add(2);S.mis[i]={k:b.dataset.k,ok};drawMis()};
+
+/* ---- runda 4 ---- */
+const plain=p=>p.ing.map(x=>Array.isArray(x)?x[0]:x).join(' ').replace(/ ,/g,',');
+function drawCl(){
+  $('lp').textContent='Ingrediente: '+plain(P[0]);$('ls').textContent='Ingrediente: '+plain(P[1]);
+  $('cl').innerHTML=CL.map((m,i)=>`<div class="q"><h3>Întrebarea ${i+1}</h3><p>${esc(m.q)}</p><div class="opts" data-c="${i}">${m.o.map((o,j)=>{
+    const st=S.cl[i];const cls=st&&st.j===j?(j===m.a?'ok':'no'):'';return `<button data-j="${j}" class="${cls}">${esc(o)}</button>`}).join('')}</div>
+    <div class="msg ${S.cl[i]?(S.cl[i].ok?'ok':'no'):''}">${S.cl[i]?(S.cl[i].ok?'<b>Corect!</b> '+esc(m.w):'Mai încercați. Comparați cele două etichete.'):'Alegeți un răspuns.'}</div></div>`).join('');
+  $('toEnd').disabled=CL.some((m,i)=>!(S.cl[i]&&S.cl[i].ok));
+}
+$('cl').onclick=e=>{const b=e.target.closest('.opts button');if(!b)return;const i=+b.parentNode.dataset.c,m=CL[i];
+  if(S.cl[i]&&S.cl[i].ok)return;const ok=+b.dataset.j===m.a;if(ok&&!S.cl[i])add(2);S.cl[i]={j:+b.dataset.j,ok};drawCl()};
+
+/* ---- final ---- */
+const MAX=20+11+10+6;
+function drawEnd(){
+  const team=$('team').value.trim()||'Echipa voastră',p=S.pts/MAX,st=p>=.85?3:p>=.6?2:1;
+  $('fTitle').textContent=`${team}: ${S.pts} din ${MAX} puncte`;
+  $('fStars').textContent='★'.repeat(st)+'☆'.repeat(3-st);
+  $('fText').textContent=st===3?'Vânători de elită! Ați găsit, sortat și înțeles aditivii ca adevărați specialiști în calitate.':st===2?'Foarte bine! Mai citiți o dată grupele de aditivi și veți ajunge la trei stele.':'Un început bun. Reluați jocul și citiți atent indiciile de pe etichete.';
+}
+$('startBtn').onclick=()=>{drawProd();show(1)};
+$('toSort').onclick=()=>{drawSort();show(2)};
+$('toMis').onclick=()=>{drawMis();show(3)};
+$('toClean').onclick=()=>{drawCl();show(4)};
+$('toEnd').onclick=()=>{drawEnd();show(5)};
+$('again').onclick=()=>{reset();add(0);S.cur=0;show(0)};
+}
+</script>
+</body>
+</html>
